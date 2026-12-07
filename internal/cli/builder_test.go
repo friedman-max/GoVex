@@ -285,3 +285,45 @@ export component App() { return <div><Helper /></div> }
 		}
 	})
 }
+
+func TestEnsureGoModVersion(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		rootMod string
+		want    string
+	}{
+		{name: "no root module", want: "1.22"},
+		{name: "minimum version", rootMod: "module example.com/app\n\ngo 1.22\n", want: "1.22"},
+		{name: "newer version", rootMod: "module example.com/app\n\ngo\t1.24.2 // project minimum\n", want: "1.24.2"},
+		{name: "older version", rootMod: "module example.com/app\n\ngo 1.21\n", want: "1.22"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if tt.rootMod != "" {
+				if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(tt.rootMod), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			b, err := NewBuilder(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b.ForceEmbeddedSDK = true
+			if err := b.EnsureGoMod(); err != nil {
+				t.Fatal(err)
+			}
+			for _, mod := range []struct{ path, version string }{
+				{"go.mod", tt.want},
+				{filepath.Join("_sdk", "go.mod"), "1.22"},
+			} {
+				got, err := os.ReadFile(filepath.Join(b.WorkDir, mod.path))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !strings.Contains(string(got), "\ngo "+mod.version+"\n") {
+					t.Errorf("%s: expected go %s, got:\n%s", mod.path, mod.version, got)
+				}
+			}
+		})
+	}
+}

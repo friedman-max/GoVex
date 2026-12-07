@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"go/version"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -79,7 +80,7 @@ func (b *Builder) CompileGox() (compiled int, skipped int, elapsed time.Duration
 
 	userMod := ""
 	if userModBytes, readErr := os.ReadFile(filepath.Join(b.ProjectDir, "go.mod")); readErr == nil {
-		userMod, _ = parseUserGoMod(string(userModBytes))
+		userMod, _, _ = parseUserGoMod(string(userModBytes))
 	}
 	genMod := "__gox_internal__"
 	if b.HasCustomMain && userMod != "" {
@@ -224,6 +225,8 @@ func (b *Builder) findRootGox() (string, error) {
 	return "", fmt.Errorf("no entrypoint found: create core/App.gox (declaring `export component App()`) or set `root -> \"...\"` in _mod.gox")
 }
 
+const sdkMinGoVersion = "1.22"
+
 // EnsureGoMod creates `.gox/` and writes `.gox/go.mod` (inheriting any optional root `go.mod` & `go.sum`).
 func (b *Builder) EnsureGoMod() error {
 	if err := os.MkdirAll(b.WorkDir, 0o755); err != nil {
@@ -231,9 +234,16 @@ func (b *Builder) EnsureGoMod() error {
 	}
 
 	goxRepoRoot := detectGoXRepoRoot()
-	goVer := strings.TrimPrefix(runtime.Version(), "go")
-	if goVer == "" {
-		goVer = "1.24"
+	goVer := sdkMinGoVersion
+	var userModName, extraDirectives string
+	userModBytes, userModErr := os.ReadFile(filepath.Join(b.ProjectDir, "go.mod"))
+	if userModErr == nil {
+		var userGoVersion string
+		userModName, extraDirectives, userGoVersion = parseUserGoMod(string(userModBytes))
+		// The generated module cannot require less than its SDK dependency.
+		if version.Compare("go"+userGoVersion, "go"+sdkMinGoVersion) > 0 {
+			goVer = userGoVersion
+		}
 	}
 
 	var goModBuf strings.Builder
@@ -242,7 +252,7 @@ func (b *Builder) EnsureGoMod() error {
 	if !b.ForceEmbeddedSDK && localGoXRepoExists(goxRepoRoot) {
 		fmt.Fprintf(&goModBuf, "replace github.com/newoxanamerym/GoVex => %s\n", goxRepoRoot)
 	} else {
-		if err := b.extractEmbeddedSDK(goVer); err != nil {
+		if err := b.extractEmbeddedSDK(); err != nil {
 			return fmt.Errorf("extract embedded SDK: %w", err)
 		}
 		fmt.Fprintf(&goModBuf, "replace github.com/newoxanamerym/GoVex => ./_sdk\n")
@@ -250,8 +260,7 @@ func (b *Builder) EnsureGoMod() error {
 
 	// If the user has an optional root `go.mod` (for local Go packages or third-party deps),
 	// inherit its module path, requires, replaces, and go.sum automatically.
-	if userModBytes, err := os.ReadFile(filepath.Join(b.ProjectDir, "go.mod")); err == nil {
-		userModName, extraDirectives := parseUserGoMod(string(userModBytes))
+	if userModErr == nil {
 		if userModName != "" && userModName != "github.com/newoxanamerym/GoVex" && userModName != "__gox_internal__" {
 			fmt.Fprintf(&goModBuf, "\nrequire %s v0.0.0-00010101000000-000000000000\n", userModName)
 			fmt.Fprintf(&goModBuf, "replace %s => %s\n", userModName, b.ProjectDir)
@@ -347,12 +356,12 @@ func localGoXRepoExists(root string) bool {
 
 // extractEmbeddedSDK materializes the bundled GoX runtime/server/styles SDK into `.gox/_sdk/`
 // so a precompiled `gox` binary works standalone on any machine without the GoX source repo.
-func (b *Builder) extractEmbeddedSDK(goVer string) error {
+func (b *Builder) extractEmbeddedSDK() error {
 	sdkRoot := filepath.Join(b.WorkDir, "_sdk")
 	if err := os.MkdirAll(sdkRoot, 0o755); err != nil {
 		return err
 	}
-	sdkGoMod := fmt.Sprintf("module github.com/newoxanamerym/GoVex\n\ngo %s\n", goVer)
+	sdkGoMod := fmt.Sprintf("module github.com/newoxanamerym/GoVex\n\ngo %s\n", sdkMinGoVersion)
 	if err := writeIfChanged(filepath.Join(sdkRoot, "go.mod"), []byte(sdkGoMod)); err != nil {
 		return err
 	}
@@ -406,8 +415,8 @@ func writeIfChanged(path string, content []byte) error {
 	return os.WriteFile(path, content, 0o644)
 }
 
-// parseUserGoMod extracts the module path and any require/replace directives from a user's root go.mod.
-func parseUserGoMod(src string) (modName string, directives string) {
+// parseUserGoMod extracts the module path, require/replace directives, and Go version from a root go.mod.
+func parseUserGoMod(src string) (modName, directives, goVersion string) {
 	var extra []string
 	inBlock := false
 	for _, rawLine := range strings.Split(src, "\n") {
@@ -419,7 +428,11 @@ func parseUserGoMod(src string) (modName string, directives string) {
 			modName = strings.TrimSpace(strings.TrimPrefix(line, "module "))
 			continue
 		}
-		if strings.HasPrefix(line, "go ") || strings.HasPrefix(line, "toolchain ") {
+		if fields := strings.Fields(line); !inBlock && len(fields) >= 2 && fields[0] == "go" {
+			goVersion = fields[1]
+			continue
+		}
+		if strings.HasPrefix(line, "toolchain ") {
 			continue
 		}
 		if strings.HasPrefix(line, "require") || strings.HasPrefix(line, "replace") {
@@ -436,5 +449,5 @@ func parseUserGoMod(src string) (modName string, directives string) {
 			}
 		}
 	}
-	return modName, strings.Join(extra, "\n")
+	return modName, strings.Join(extra, "\n"), goVersion
 }

@@ -73,7 +73,7 @@ Standalone `govex` binaries embed the runtime, server, and styles packages via `
 replace github.com/newoxanamerym/GoVex => ./_sdk
 ```
 
-User projects that also contain a root `go.mod` automatically have their module path, `require` directives, and `go.sum` merged into `.gox/go.mod`.
+User projects that also contain a root `go.mod` automatically have their module path, `require` directives, and `go.sum` merged into `.gox/go.mod`. The extracted SDK declares Go 1.22. The generated workspace uses that minimum unless the project's root `go.mod` asks for a newer version.
 
 ---
 
