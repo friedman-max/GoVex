@@ -124,6 +124,8 @@ code --install-extension pkg/extensions/vscode/govex_ext.vsix --force
 
 Reload VS Code (`Developer: Reload Window`). Optionally switch your icon theme (`Preferences: File Icon Theme` -> **GoVex File Icons**) to show custom icons for `.gox` and `_mod.gox`.
 
+For other editors, see [Editor Setup](editors.md) for Neovim, Helix, and Emacs.
+
 ---
 
 ## Demo Repository

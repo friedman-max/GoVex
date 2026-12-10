@@ -241,6 +241,7 @@ Components are exported with `export component`, imported with `from "<module>" 
 | Document                                                        | Topic                                                                                     |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [Getting Started](docs/getting-started.md)                      | Installation, CLI commands, project layout, and VS Code setup                             |
+| [Editor Setup](docs/editors.md)                                 | GoX language-server setup for Neovim, Helix, and Emacs                                     |
 | [Syntax and Imports](docs/syntax-and-imports.md)                | `.gox` structure, `_mod.gox`, `@go`/`@js`/`@style`, reactivity, diagnostics               |
 | [Decentralized State Management](docs/flow-state.md)           | `govex/flow`: `Data / Ctrl / Actions`, session vaults, `DefineShared`, `derived flow`, `Batch` |
 | [Routing and Multi-Page Apps](docs/routing.md)                  | `_app.gox`, radix-tree routes, persistent layouts, `mod __route__`, guards, static assets |
