@@ -105,10 +105,10 @@ type App struct {
 	Factory        ComponentFactory
 	Router         *goxrouter.Tree
 	DevMode        bool
-	Transitions    string                    // Page transition mode on SPA route changes: "none" (default), "fade", or "slide"
+	Transitions    string                     // Page transition mode on SPA route changes: "none" (default), "fade", or "slide"
 	CheckOrigin    func(r *http.Request) bool // Optional WebSocket Origin validator (defaults to strict same-origin)
-	MaxSessions    int                       // Maximum concurrent WebSocket sessions (<= 0 means unlimited)
-	CSP            string                    // Optional Content-Security-Policy response header
+	MaxSessions    int                        // Maximum concurrent WebSocket sessions (<= 0 means unlimited)
+	CSP            string                     // Optional Content-Security-Policy response header
 	activeSessions atomic.Int64
 	mux            *http.ServeMux
 	middlewares    []func(http.Handler) http.Handler
@@ -116,9 +116,9 @@ type App struct {
 }
 
 const (
-	defaultMaxSessions     = 4096
-	defaultBaseCSS         = "html,body{margin:0;padding:0}"
-	fadeViewTransitionCSS  = `::view-transition-old(root){animation:gox-vt-fade-out 150ms cubic-bezier(.4,0,1,1) both}
+	defaultMaxSessions    = 4096
+	defaultBaseCSS        = "html,body{margin:0;padding:0}"
+	fadeViewTransitionCSS = `::view-transition-old(root){animation:gox-vt-fade-out 150ms cubic-bezier(.4,0,1,1) both}
 ::view-transition-new(root){animation:gox-vt-fade-in 210ms cubic-bezier(.22,1,.36,1) both}
 @keyframes gox-vt-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes gox-vt-fade-in{from{opacity:0}to{opacity:1}}
