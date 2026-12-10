@@ -1,0 +1,9 @@
+.git/
+.gox/
+**/.gox/
+dist/
+**/dist/
+go.work
+**/go.work
+*.exe
+node_modules/
