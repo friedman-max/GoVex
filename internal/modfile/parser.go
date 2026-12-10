@@ -21,7 +21,9 @@ func ParseWithName(fileName, src string) (*ModFile, error) {
 		Aliases:  make(map[string]string),
 	}
 
-	p.skipWhitespaceAndComments()
+	if err := p.skipWhitespaceAndComments(); err != nil {
+		return nil, err
+	}
 	if p.eof() {
 		return mf, nil
 	}
@@ -30,7 +32,9 @@ func ParseWithName(fileName, src string) (*ModFile, error) {
 	if kw != "map" {
 		return nil, p.errf("expected 'map' block, got %q", kw)
 	}
-	p.skipWhitespaceAndComments()
+	if err := p.skipWhitespaceAndComments(); err != nil {
+		return nil, err
+	}
 	if !p.consume('{') {
 		return nil, p.errf("expected '{' after 'map'")
 	}
@@ -39,7 +43,9 @@ func ParseWithName(fileName, src string) (*ModFile, error) {
 	definedLine := make(map[string]int)
 
 	for {
-		p.skipWhitespaceAndComments()
+		if err := p.skipWhitespaceAndComments(); err != nil {
+			return nil, err
+		}
 		if p.eof() {
 			return nil, p.errf("unterminated 'map' block: missing '}'")
 		}
@@ -52,11 +58,15 @@ func ParseWithName(fileName, src string) (*ModFile, error) {
 		if alias == "" {
 			return nil, p.errf("expected alias identifier in map block")
 		}
-		p.skipWhitespaceAndComments()
+		if err := p.skipWhitespaceAndComments(); err != nil {
+			return nil, err
+		}
 		if !p.consumeString("->") {
 			return nil, p.errf("expected '->' after alias %q", alias)
 		}
-		p.skipWhitespaceAndComments()
+		if err := p.skipWhitespaceAndComments(); err != nil {
+			return nil, err
+		}
 		targetCol := p.col
 		target, err := p.readQuotedString()
 		if err != nil {
@@ -79,12 +89,16 @@ func ParseWithName(fileName, src string) (*ModFile, error) {
 			TargetCol: targetCol,
 		})
 
-		p.skipWhitespaceAndComments()
+		if err := p.skipWhitespaceAndComments(); err != nil {
+			return nil, err
+		}
 		p.consume(',')
 		p.consume(';')
 	}
 
-	p.skipWhitespaceAndComments()
+	if err := p.skipWhitespaceAndComments(); err != nil {
+		return nil, err
+	}
 	if !p.eof() {
 		return nil, p.errf("unexpected trailing content after 'map' block")
 	}
@@ -144,7 +158,7 @@ func (p *modParser) consumeString(s string) bool {
 	return false
 }
 
-func (p *modParser) skipWhitespaceAndComments() {
+func (p *modParser) skipWhitespaceAndComments() error {
 	for !p.eof() {
 		ch := p.peek()
 		if unicode.IsSpace(rune(ch)) {
@@ -158,19 +172,22 @@ func (p *modParser) skipWhitespaceAndComments() {
 			continue
 		}
 		if strings.HasPrefix(p.src[p.pos:], "/*") {
+			line, col := p.line, p.col
 			p.advance()
 			p.advance()
 			for !p.eof() && !strings.HasPrefix(p.src[p.pos:], "*/") {
 				p.advance()
 			}
-			if !p.eof() {
-				p.advance()
-				p.advance()
+			if p.eof() {
+				return fmt.Errorf("%s:%d:%d: unterminated block comment", p.file, line, col)
 			}
+			p.advance()
+			p.advance()
 			continue
 		}
 		break
 	}
+	return nil
 }
 
 func (p *modParser) readIdent() string {

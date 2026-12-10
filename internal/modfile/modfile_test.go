@@ -116,3 +116,19 @@ func TestParseErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestParseRejectsUnterminatedBlockComment(t *testing.T) {
+	for _, src := range []string{
+		"/* only a comment",
+		"map {}\n  /* trailing comment",
+		"map { /* inside map",
+	} {
+		_, err := Parse(src)
+		if err == nil || !strings.Contains(err.Error(), "unterminated block comment") {
+			t.Errorf("Parse(%q) error = %v, want unterminated block comment", src, err)
+		}
+	}
+	if _, err := Parse("/* leading */ map {} /* trailing */"); err != nil {
+		t.Errorf("Parse with terminated comments: %v", err)
+	}
+}
