@@ -534,3 +534,81 @@ export component App() {
 		t.Fatalf("expected extracted embedded SDK flow.go: %v", err)
 	}
 }
+
+func TestGeneratedMainHonorsPortEnv(t *testing.T) {
+	dir := t.TempDir()
+	coreDir := filepath.Join(dir, "core")
+	if err := os.MkdirAll(coreDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	appSrc := "mod app\n\nexport component App() {\n    return <h1>Hello</h1>\n}\n"
+	if err := os.WriteFile(filepath.Join(coreDir, "App.gox"), []byte(appSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := NewBuilder(dir)
+	if err != nil {
+		t.Fatalf("NewBuilder: %v", err)
+	}
+
+	outBin := filepath.Join(t.TempDir(), "app")
+	if _, err := b.Build(outBin, false); err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	mainGo, err := os.ReadFile(filepath.Join(b.WorkDir, "main.go"))
+	if err != nil {
+		t.Fatalf("read generated main.go: %v", err)
+	}
+	content := string(mainGo)
+
+	if !strings.Contains(content, `os.Getenv("PORT")`) {
+		t.Error("generated main.go does not read PORT env var")
+	}
+	if strings.Contains(content, `":3000"`) {
+		t.Error("generated main.go still hardcodes :3000 instead of reading PORT")
+	}
+	if !strings.Contains(content, `"os"`) {
+		t.Error("generated main.go is missing the os import")
+	}
+}
+
+func TestRouterGeneratedMainHonorsPortEnv(t *testing.T) {
+	dir := t.TempDir()
+	appSrc := `mod __app__
+
+routes {
+    "/" -> Home
+}
+
+component Home() {
+    return <h1>Home</h1>
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "_app.gox"), []byte(appSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := NewBuilder(dir)
+	if err != nil {
+		t.Fatalf("NewBuilder: %v", err)
+	}
+
+	outBin := filepath.Join(t.TempDir(), "app")
+	if _, err := b.Build(outBin, false); err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	mainGo, err := os.ReadFile(filepath.Join(b.WorkDir, "main.go"))
+	if err != nil {
+		t.Fatalf("read generated main.go: %v", err)
+	}
+	content := string(mainGo)
+
+	if !strings.Contains(content, `os.Getenv("PORT")`) {
+		t.Error("router-generated main.go does not read PORT env var")
+	}
+	if strings.Contains(content, `":3000"`) {
+		t.Error("router-generated main.go still hardcodes :3000")
+	}
+}

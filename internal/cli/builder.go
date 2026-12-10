@@ -562,6 +562,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	rootpkg "__gox_internal__/gen/%s"
 	goxrt "github.com/newoxanamerym/GoVex/pkg/runtime"
@@ -572,7 +573,11 @@ func main() {
 	app := server.New(%q, func(ctx *goxrt.Context) goxrt.Component {
 		return rootpkg.NewApp(ctx)
 	})
-	if err := app.ListenAndServe(":3000"); err != nil {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "3000"
+	}
+	if err := app.ListenAndServe(":" + port); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -640,6 +645,7 @@ package main
 
 import (
 %s	"log"
+	"os"
 
 	rootpkg "__gox_internal__/gen/%s"
 	"github.com/newoxanamerym/GoVex/pkg/server"
@@ -647,7 +653,11 @@ import (
 
 %sfunc main() {
 %s	app := server.NewWithRouter(title, rootpkg.BuildRouter())
-%s%s	if err := app.ListenAndServe(":3000"); err != nil {
+%s%s	port := os.Getenv("PORT")
+	if port == "" {
+		port = "3000"
+	}
+	if err := app.ListenAndServe(":" + port); err != nil {
 		log.Fatal(err)
 	}
 }
