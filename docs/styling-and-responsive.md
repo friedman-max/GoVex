@@ -40,6 +40,9 @@ These typed `string` fields cover common layout and animation properties that pr
 | `BoxSizing` | `box-sizing` |
 | `Transform` | `transform` |
 | `Animation` | `animation` |
+| `FlexGrow` | `flex-grow` |
+| `FlexShrink` | `flex-shrink` |
+| `LetterSpacing` | `letter-spacing` |
 
 `Style.CSS()` writes typed fields in a fixed order: `Inset` comes before `Top`/`Right`/`Bottom`/`Left`, so a side set together with `Inset` overrides that side. `Extra` entries are written last, so an `Extra` key with the same property name still wins.
 

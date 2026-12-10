@@ -294,3 +294,34 @@ func TestLayoutAndPositionFields(t *testing.T) {
 		t.Fatalf("Keyframes.CSS() = %q", got)
 	}
 }
+
+func TestLetterSpacingFlexGrowFlexShrink(t *testing.T) {
+	s := Style{
+		LetterSpacing: "0.05em",
+		FlexGrow:      "1",
+		FlexShrink:    "0",
+	}
+	got := s.CSS()
+	for _, want := range []string{"letter-spacing:0.05em;", "flex-grow:1;", "flex-shrink:0;"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("CSS() = %q, missing %q", got, want)
+		}
+	}
+
+	merged := s.Merge(Style{LetterSpacing: "0.1em", FlexGrow: "2"})
+	mergedCSS := merged.CSS()
+	if !strings.Contains(mergedCSS, "letter-spacing:0.1em;") {
+		t.Errorf("Merge() did not override LetterSpacing: %q", mergedCSS)
+	}
+	if !strings.Contains(mergedCSS, "flex-grow:2;") {
+		t.Errorf("Merge() did not override FlexGrow: %q", mergedCSS)
+	}
+	if !strings.Contains(mergedCSS, "flex-shrink:0;") {
+		t.Errorf("Merge() lost FlexShrink: %q", mergedCSS)
+	}
+
+	empty := Style{}.Merge(Style{})
+	if empty.CSS() != "" {
+		t.Errorf("empty Merge().CSS() = %q, want empty", empty.CSS())
+	}
+}

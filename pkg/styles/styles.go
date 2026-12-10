@@ -99,6 +99,8 @@ type Style struct {
 	FlexWrap       string
 	Gap            string
 	Flex           string
+	FlexGrow       string
+	FlexShrink     string
 	GridCols       string
 
 	Width     string
@@ -133,11 +135,12 @@ type Style struct {
 	Transition string
 	Animation  string
 
-	FontFamily string
-	FontSize   string
-	FontWeight string
-	TextAlign  string
-	LineHeight string
+	FontFamily    string
+	FontSize      string
+	FontWeight    string
+	TextAlign     string
+	LineHeight    string
+	LetterSpacing string
 
 	ContainerType string
 	ContainerName string
@@ -190,6 +193,8 @@ func (s Style) CSS() string {
 	writeProp("flex-wrap", s.FlexWrap)
 	writeProp("gap", s.Gap)
 	writeProp("flex", s.Flex)
+	writeProp("flex-grow", s.FlexGrow)
+	writeProp("flex-shrink", s.FlexShrink)
 	writeProp("grid-template-columns", s.GridCols)
 
 	writeProp("width", s.Width)
@@ -228,6 +233,7 @@ func (s Style) CSS() string {
 	writeProp("font-weight", s.FontWeight)
 	writeProp("text-align", s.TextAlign)
 	writeProp("line-height", s.LineHeight)
+	writeProp("letter-spacing", s.LetterSpacing)
 	writeProp("container-type", s.ContainerType)
 	writeProp("container-name", s.ContainerName)
 
@@ -505,6 +511,8 @@ func (s Style) Merge(override Style) Style {
 		FlexWrap:       pick(s.FlexWrap, override.FlexWrap),
 		Gap:            pick(s.Gap, override.Gap),
 		Flex:           pick(s.Flex, override.Flex),
+		FlexGrow:       pick(s.FlexGrow, override.FlexGrow),
+		FlexShrink:     pick(s.FlexShrink, override.FlexShrink),
 		GridCols:       pick(s.GridCols, override.GridCols),
 		Width:          pick(s.Width, override.Width),
 		Height:         pick(s.Height, override.Height),
@@ -538,6 +546,7 @@ func (s Style) Merge(override Style) Style {
 		FontWeight:     pick(s.FontWeight, override.FontWeight),
 		TextAlign:      pick(s.TextAlign, override.TextAlign),
 		LineHeight:     pick(s.LineHeight, override.LineHeight),
+		LetterSpacing:  pick(s.LetterSpacing, override.LetterSpacing),
 		ContainerType:  pick(s.ContainerType, override.ContainerType),
 		ContainerName:  pick(s.ContainerName, override.ContainerName),
 		Sm:             mergeStylePtr(s.Sm, override.Sm),
