@@ -236,11 +236,19 @@ func (s Style) CompileClass() (string, string) {
 	}
 	const ph = "%CLS%"
 	var rules strings.Builder
-	writeRule := func(selector, decl string) {
+	var classOffsets []int
+	writeClass := func() {
+		classOffsets = append(classOffsets, rules.Len())
+		rules.WriteString(ph)
+	}
+	writeRule := func(prefix, suffix, decl string) {
 		if decl == "" {
 			return
 		}
-		rules.WriteString(selector)
+		rules.WriteString(prefix)
+		rules.WriteByte('.')
+		writeClass()
+		rules.WriteString(suffix)
 		rules.WriteByte('{')
 		rules.WriteString(decl)
 		rules.WriteString("}\n")
@@ -256,24 +264,24 @@ func (s Style) CompileClass() (string, string) {
 		rules.WriteString("@media (min-width: ")
 		rules.WriteString(minWidth)
 		rules.WriteString("){.")
-		rules.WriteString(ph)
+		writeClass()
 		rules.WriteByte('{')
 		rules.WriteString(decl)
 		rules.WriteString("}}\n")
 	}
 
-	writeRule("."+ph, s.CSS())
+	writeRule("", "", s.CSS())
 	if s.Hover != nil {
-		writeRule("."+ph+":hover", s.Hover.CSS())
+		writeRule("", ":hover", s.Hover.CSS())
 	}
 	if s.Focus != nil {
-		writeRule("."+ph+":focus", s.Focus.CSS())
+		writeRule("", ":focus", s.Focus.CSS())
 	}
 	if s.Active != nil {
-		writeRule("."+ph+":active", s.Active.CSS())
+		writeRule("", ":active", s.Active.CSS())
 	}
 	if s.Dark != nil {
-		writeRule("body.dark ."+ph, s.Dark.CSS())
+		writeRule("body.dark ", "", s.Dark.CSS())
 	}
 
 	writeMedia("640px", s.Sm)
@@ -303,7 +311,7 @@ func (s Style) CompileClass() (string, string) {
 			rules.WriteString("@container ")
 			rules.WriteString(query)
 			rules.WriteString("{.")
-			rules.WriteString(ph)
+			writeClass()
 			rules.WriteByte('{')
 			rules.WriteString(decl)
 			rules.WriteString("}}\n")
@@ -313,7 +321,7 @@ func (s Style) CompileClass() (string, string) {
 	if s.ReducedMotion != nil {
 		if decl := s.ReducedMotion.CSS(); decl != "" {
 			rules.WriteString("@media (prefers-reduced-motion: reduce){.")
-			rules.WriteString(ph)
+			writeClass()
 			rules.WriteByte('{')
 			rules.WriteString(decl)
 			rules.WriteString("}}\n")
@@ -326,7 +334,17 @@ func (s Style) CompileClass() (string, string) {
 	}
 	sum := sha256.Sum256([]byte(raw))
 	cls := fmt.Sprintf("gx-%x", sum[:4])
-	return cls, strings.ReplaceAll(raw, ph, cls)
+	// Replace only generated selector slots; declarations can contain the same text.
+	var css strings.Builder
+	css.Grow(len(raw) + len(classOffsets)*(len(cls)-len(ph)))
+	start := 0
+	for _, offset := range classOffsets {
+		css.WriteString(raw[start:offset])
+		css.WriteString(cls)
+		start = offset + len(ph)
+	}
+	css.WriteString(raw[start:])
+	return cls, css.String()
 }
 
 // CompileAtRules compiles attached @keyframes rules into deduplicated (key, css) pairs.

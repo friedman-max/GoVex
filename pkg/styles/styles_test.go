@@ -101,6 +101,19 @@ func TestResponsiveStyleCompileClass(t *testing.T) {
 	}
 }
 
+func TestCompileClassPreservesLiteralPlaceholder(t *testing.T) {
+	style := Style{
+		Hover:         &Style{Extra: map[string]string{"content": `"%CLS%"`}},
+		ReducedMotion: &Style{Extra: map[string]string{"content": `"%CLS%"`}},
+	}
+	class, css := style.CompileClass()
+	want := "." + class + ":hover{content:\"%CLS%\";}\n" +
+		"@media (prefers-reduced-motion: reduce){." + class + "{content:\"%CLS%\";}}\n"
+	if css != want {
+		t.Errorf("CompileClass() CSS = %q, want %q", css, want)
+	}
+}
+
 func TestKeyframesAndReducedMotion(t *testing.T) {
 	floatKF := DefineKeyframes("dm-float", map[string]Style{
 		"100%": {Extra: map[string]string{"transform": "translate(0,0)"}},
